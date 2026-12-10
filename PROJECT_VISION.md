@@ -8,6 +8,6 @@ The direct CV route makes Phillip’s professional and academic background easy 
 
 React renders the site and TypeScript describes chapter and puzzle data. Vite builds a static site for GitHub Pages. Hash routes support direct links and browser history without server redirects. The chapter catalogue supplies stable IDs, titles, introductions, and portraits. The profile supplies personal facts and the copy used by the CV and its PDF. Puzzle definitions provide localised content and data. Shared validators check solutions without depending on the selected language.
 
-Difficulty belongs to each puzzle, while unlocks belong to chapters. The browser stores versioned progress, including accumulated active puzzle time. Map and notebook views derive their state from the chapter catalogue and saved results. The summary shows achievements and links back to unlocked chapters for the optional remaining variants.
+Difficulty belongs to each puzzle, while unlocks belong to chapters. The browser stores versioned progress, including accumulated active puzzle time. The map and photo album derive their state from the chapter catalogue and saved results. The summary shows achievements and links back to unlocked chapters for the optional remaining variants.
 
 [Roadmap](ROADMAP.md) tracks the current experience and editorial work. [Puzzle catalogue](PUZZLES.md) contains spoilers.

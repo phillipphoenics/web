@@ -1,29 +1,16 @@
 import { useRef, useState } from 'react'
 import { chapters } from '../content/chapters'
-import type { Chapter, Fragment } from '../content/chapters'
+import type { Chapter } from '../content/chapters'
 import type { Difficulty } from '../content/languages'
 import { difficultyLabels } from '../content/languages'
 import { fieldNotes } from '../content/profile'
 import { useLocale } from '../i18n'
-import { chapterResult, chapterStatus, emptyAttempt, firstIncomplete } from '../progress'
+import { chapterResult, chapterStatus, earnedPortrait, emptyAttempt, firstIncomplete } from '../progress'
 import type { AttemptUpdate, Progress } from '../progress'
 import { usePuzzleTime } from '../useProgress'
 import { PuzzlePlay } from './PuzzlePlay'
 import { PoolingVisual, RacesVisual } from './SolutionVisuals'
-
-export function FragmentCard({ fragment }: { fragment: Fragment }) {
-  const { t } = useLocale()
-  return (
-    <div className="fragment-ticket">
-      <span className="fragment-dots" role="img" aria-label={`${fragment.dots} ${t('dots')}`}>{'•'.repeat(fragment.dots)}</span>
-      <span className="fragment-word" role="img" aria-label={`${fragment.word} · ${fragment.letter} (${t('marked')})`}>
-        {[...fragment.word].map((letter, index) => (
-          <span aria-hidden="true" className={index + 1 === fragment.letter ? 'marked-letter' : undefined} key={index}>{letter}</span>
-        ))}
-      </span>
-    </div>
-  )
-}
+import { ChapterPhoto } from './PhotoAlbum'
 
 interface ChapterProps {
   chapter: Chapter
@@ -50,7 +37,7 @@ export function ChapterView({ chapter, difficulty, progress, update }: ChapterPr
   const showOutcome = !playing && !!result
   const visibleResult = recent ?? (attempt.solved ? 'solved' : attempt.skipped ? 'skipped' : result === 'legacy' ? 'legacy' : 'alreadyOpened')
   const note = fieldNotes[chapter.id]
-  const portrait = result === 'solved' || progress.legacy[chapter.id] === 'solved' ? chapter.portrait : undefined
+  const portrait = earnedPortrait(chapter, progress)
   const journeyComplete = !remaining
 
   usePuzzleTime(status === 'locked' || showOutcome ? null : puzzle.id, update)
@@ -102,23 +89,17 @@ export function ChapterView({ chapter, difficulty, progress, update }: ChapterPr
           {note && (
             <article className="field-note">
               <h3>{t('note')}</h3>
-              {portrait && (
-                <figure className="chapter-portrait">
-                  <img src={`${import.meta.env.BASE_URL}img/portraits/${portrait.file}`}
-                    alt={l(portrait.alt)} width={600} height={800}
-                    style={{ transformOrigin: portrait.focus, scale: portrait.zoom }} />
-                </figure>
-              )}
+              {portrait && <ChapterPhoto portrait={portrait} />}
               <p>{l(chapter.connection)}</p>
               {note.paragraphs.map((paragraph) => <p key={paragraph.en}>{l(paragraph)}</p>)}
               {note.pending && <p className="content-placeholder">{l(note.pending)}</p>}
               {note.funFact && <div className="field-note-fact"><p className="eyebrow">{t('funFact')}</p><p>{l(note.funFact)}</p></div>}
             </article>
           )}
-          {chapter.fragment && <div className="outcome-fragment"><h3>{t('fragment')}</h3><FragmentCard fragment={chapter.fragment} /></div>}
           <div className="puzzle-actions">
             {journeyComplete ? <a className="button button-primary" href="#summary">{t('summary')}</a>
               : next && <a className="button button-primary" href={`#chapter/${next.id}`}>{t('continue')} {l(next.mapTitle ?? next.title)}</a>}
+            {portrait && <a className="text-button" href="#photos">{t('album')}</a>}
             <button type="button" className="text-button" onClick={() => {
               setPlaying(true)
               setRecent(undefined)

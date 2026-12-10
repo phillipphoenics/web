@@ -1,4 +1,5 @@
 import { chapters } from './content/chapters.ts'
+import type { Chapter } from './content/chapters.ts'
 import { difficulties } from './content/languages.ts'
 import type { Difficulty, Language } from './content/languages.ts'
 import { allPuzzles } from './puzzles/definitions.ts'
@@ -103,6 +104,12 @@ export function chapterResult(progress: Progress, id: string) {
 
 export function firstIncomplete(progress: Progress) {
   return chapters.find((chapter) => !chapterResult(progress, chapter.id))
+}
+
+export function earnedPortrait(chapter: Chapter, progress: Progress) {
+  if (chapterResult(progress, chapter.id) === 'solved' || progress.legacy[chapter.id] === 'solved') {
+    return chapter.portrait
+  }
 }
 
 export type ChapterStatus = 'complete' | 'skipped' | 'available' | 'locked'

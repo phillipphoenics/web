@@ -44,7 +44,7 @@ Add its data fields to the discriminated union in [src/puzzles/types.ts](src/puz
 
 ### Change the CV and artwork
 
-Edit `profile.ts` and, for new sections, [src/content/cv.ts](src/content/cv.ts). Both the page and PDF use those facts. The artwork and colours are in [public/img](public/img) and [src/styles.css](src/styles.css).
+Edit `profile.ts` and, for new sections, [src/content/cv.ts](src/content/cv.ts). Both the page and PDF use those facts. Adjust colours and the title image in [src/theme.css](src/theme.css). [DESIGN.md](DESIGN.md#adjust-the-look) lists the controls for the look of the site.
 
 ## Progress
 

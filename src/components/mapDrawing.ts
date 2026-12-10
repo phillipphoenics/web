@@ -17,7 +17,7 @@ function elevation(x: number, y: number): number {
   }, 0)
 }
 
-function drawContours(context: CanvasRenderingContext2D, width: number, height: number) {
+function drawContours(context: CanvasRenderingContext2D, width: number, height: number, colour: string) {
   const columns = Math.ceil(width / 8)
   const rows = Math.ceil(height / 8)
   const dx = width / columns
@@ -26,9 +26,10 @@ function drawContours(context: CanvasRenderingContext2D, width: number, height: 
     Array.from({ length: columns + 1 }, (_, column) => elevation(column / columns, row / rows)),
   )
   context.lineWidth = 0.8
+  context.strokeStyle = colour
   for (let band = 0; band < 34; band++) {
     const level = 0.29 + band * 0.047
-    context.strokeStyle = band % 5 === 0 ? 'rgba(62, 117, 156, .24)' : 'rgba(62, 117, 156, .14)'
+    context.globalAlpha = band % 5 === 0 ? 0.23 : 0.13
     context.beginPath()
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
@@ -57,16 +58,17 @@ function drawContours(context: CanvasRenderingContext2D, width: number, height: 
     }
     context.stroke()
   }
+  context.globalAlpha = 1
 }
 
-function drawRoute(context: CanvasRenderingContext2D, points: Point[], reached: number) {
+function drawRoute(context: CanvasRenderingContext2D, points: Point[], reached: number, active: string, locked: string) {
   for (let index = 1; index < points.length; index++) {
     const from = points[index - 1]
     const to = points[index]
     const horizontal = Math.abs(to.x - from.x) > Math.abs(to.y - from.y)
     const middle = horizontal ? (from.x + to.x) / 2 : (from.y + to.y) / 2
     const open = index <= reached
-    context.strokeStyle = open ? '#417ca5' : '#7494aa'
+    context.strokeStyle = open ? active : locked
     context.lineWidth = open ? 2 : 1.5
     context.lineCap = 'round'
     context.setLineDash(open ? [] : [2, 7])
@@ -87,12 +89,13 @@ export function paintMap(canvas: HTMLCanvasElement, markers: HTMLElement[], reac
   canvas.height = Math.round(bounds.height * resolution)
   const context = canvas.getContext('2d')
   if (!context) return
+  const styles = getComputedStyle(canvas)
 
   context.scale(resolution, resolution)
-  drawContours(context, bounds.width, bounds.height)
+  drawContours(context, bounds.width, bounds.height, styles.getPropertyValue('--map-contours').trim())
   const points = markers.map((marker) => {
     const box = marker.getBoundingClientRect()
     return { x: box.x - bounds.x + box.width / 2, y: box.y - bounds.y + box.height / 2 }
   })
-  drawRoute(context, points, reached)
+  drawRoute(context, points, reached, styles.getPropertyValue('--map-trail').trim(), styles.getPropertyValue('--map-trail-locked').trim())
 }

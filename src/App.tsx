@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
 import { ChapterView } from './components/ChapterView'
 import { JourneyMap } from './components/JourneyMap'
-import { CVView, NotebookView } from './components/ProfileViews'
+import { CVView } from './components/ProfileViews'
+import { PhotoAlbum } from './components/PhotoAlbum'
 import { SummaryView } from './components/SummaryView'
 import { chapters } from './content/chapters'
 import { difficulties, difficultyLabels, difficultyTimes } from './content/languages'
 import type { Difficulty, Language } from './content/languages'
 import { profile } from './content/profile'
-import { downloadCV } from './cvDownload'
 import { LanguageContext, useLocale } from './i18n'
 import { firstIncomplete, journeyStats } from './progress'
 import type { Progress } from './progress'
 import { useProgress } from './useProgress'
 
 const siteTitle = 'The Journey of My Life'
-const currentRoute = () => location.hash.slice(1) || 'home'
+function currentRoute() {
+  const hash = location.hash.slice(1)
+  return hash === 'notebook' ? 'photos' : hash || 'home'
+}
 
 function Header({ route, progress, onLanguage, onDifficulty }: {
   route: string; progress: Progress; onLanguage: (language: Language) => void; onDifficulty: (difficulty: Difficulty) => void
@@ -31,12 +34,7 @@ function Header({ route, progress, onLanguage, onDifficulty }: {
         <div className="header-controls">
           <nav className="site-nav" aria-label={t('navigation')}>
             <a href="#journey" aria-current={route === 'journey' || route.startsWith('chapter/') ? 'location' : undefined}>{t('map')}</a>
-            <a href="#notebook" aria-current={route === 'notebook' ? 'page' : undefined}>{t('notebook')}</a>
-            <a href="#summary" aria-current={route === 'summary' ? 'page' : undefined}>{t('summary')}</a>
-            <a href="#about" aria-current={route === 'about' ? 'page' : undefined}>{t('about')}</a>
-            <a href="#contact" aria-current={route === 'contact' ? 'page' : undefined}>{t('contact')}</a>
             <a className="nav-cv" href="#cv" aria-current={route === 'cv' ? 'page' : undefined}>{t('cv')}</a>
-            <button type="button" className="nav-download" onClick={() => downloadCV(language)}>{t('download')}</button>
           </nav>
           <div className="header-settings">
             <div>
@@ -119,7 +117,7 @@ function DifficultySetup({ onChoose }: { onChoose: (difficulty: Difficulty) => v
 function JourneyApp({ progress, change, update, reset, route }: ReturnType<typeof useProgress> & { route: string }) {
   const { t, l, language } = useLocale()
   const chapter = chapters.find(({ id }) => route === `chapter/${id}`)
-  const view = route === 'cv' || route === 'about' || route === 'contact' || route === 'notebook' || route === 'summary' || route === 'setup'
+  const view = route === 'cv' || route === 'about' || route === 'contact' || route === 'photos' || route === 'summary' || route === 'setup'
   const isLanding = !chapter && !view
   const chooseDifficulty = (difficulty: Difficulty) => change((current) => ({ ...current, difficulty }))
 
@@ -127,7 +125,7 @@ function JourneyApp({ progress, change, update, reset, route }: ReturnType<typeo
     document.documentElement.lang = language
     const pageTitle = chapter ? l(chapter.title)
       : isLanding ? '' : t(route === 'setup' ? 'setupTitle' : route === 'cv' ? 'cvHeading'
-        : route === 'contact' || route === 'about' || route === 'notebook' ? route : 'summary')
+        : route === 'contact' || route === 'about' ? route : route === 'photos' ? 'album' : 'summary')
     document.title = [pageTitle, siteTitle, profile.name].filter(Boolean).join(' · ')
   }, [route, language, chapter, isLanding, l, t])
 
@@ -159,7 +157,7 @@ function JourneyApp({ progress, change, update, reset, route }: ReturnType<typeo
           : <DifficultySetup onChoose={begin} />)
           : route === 'setup' ? <DifficultySetup onChoose={begin} />
           : route === 'cv' || route === 'about' || route === 'contact' ? <CVView mode={route} />
-          : route === 'notebook' ? <NotebookView progress={progress} />
+          : route === 'photos' ? <PhotoAlbum progress={progress} />
           : route === 'summary' ? <SummaryView progress={progress} onReset={() => {
             if (window.confirm(t('resetConfirm'))) {
               reset()

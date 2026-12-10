@@ -1,23 +1,30 @@
 # Design
 
-The Journey of My Life uses a winding trail as its visual metaphor. The title image sets the mood, and the clickable map translates the trail into puzzle progress.
+The Journey of My Life uses forest green, pale sage, and warm paper tones. The [title photograph](public/img/valley-daylight.webp) shows the original mountain trail in soft daylight. The map uses the same green palette, with a warm accent for the next available station.
 
-## Colour and illustration
+## Adjust the look
 
-The [title image](public/img/sky-trail.webp) uses the selected sky-blue and peach diagram. Its curved path and three simple stops sit on the right, with open space for the heading and actions on the left. The interface uses sky-blue surfaces, slate text, and navy controls. Peach highlights the next available station.
+Edit [src/theme.css](src/theme.css) and use the local preview to compare the changes.
 
-A checkmark marks a completed stop on the interactive map. Outline markers, the peach accent, and accessible status labels differentiate the other states. The decorative title image is separate from the actual chapter links.
+| For this change | Edit these values |
+| --- | --- |
+| Make buttons, links, and portrait borders warmer or cooler | `--accent` and `--accent-dark` |
+| Change the colour of the page and cards | `--background` and `--surface` |
+| Move the trail within the hero crop | `--hero-position` |
+| Use a different photograph | Copy it to `public/img/`, then change `--hero-photo`. Adjust `--hero-paper` to match the edge behind the title. |
 
-## Navigation
+The initial CSS variables also control the map’s contour and trail colours. Layout, typography, and interaction styles are in [src/styles.css](src/styles.css).
 
-- The home view introduces Phillip and offers direct links to the trail and the traditional CV.
-- The journey map lists ten stations and shows progress through the playable chapters. It links to each station and the fragment notebook.
-- Stations present a short introduction, the puzzle, three optional hints, and a solution reveal. Completion shows a field note, the collected fragment, and the next step.
-- A correct answer unlocks a photo next to the field note wherever the chapter has one. The blue oval follows the portrait reference. On very narrow screens the portrait sits above the body of the note.
-- On phones, the trail runs vertically. Keep titles legible and controls usable by touch and keyboard.
+## Navigation and rewards
 
-## Typography and motion
+- The header contains the journey map, CV, language, and difficulty. The CV page groups its PDF download with About and Contact.
+- The map shows the ten stations, their states, and overall progress. Its footer links to the photo album and journey summary.
+- Correct answers reveal the chapter story and its oval portrait when a photo is available. Earned portraits are collected in the album and link back to their chapters. On narrow screens, the portrait sits above the body of the field note.
+- Finished chapters and the journey summary can be revisited. Motion remains subtle and respects the visitor’s reduced-motion preference.
 
-Use Instrument Serif for editorial headings and DM Sans for text and controls. Monospace labels identify progress and stations. Use short transitions for completion and changes in state. Apply the visitor's reduced-motion preference.
+<details>
+<summary>ImageGen prompt for valley-daylight.webp</summary>
 
-The theme and layouts are in [src/styles.css](src/styles.css). Map geometry is drawn in [src/components/mapDrawing.ts](src/components/mapDrawing.ts).
+Edit the reference mountain-pass photograph into a bright, friendly early-summer daylight version for a personal portfolio website. Preserve the same recognisable composition: the single narrow trail starts near the lower middle, curves up toward centre-right, with the tall rocky slope on the right and a distant valley opening to the left. Keep the understated editorial photography style. Change the dark mist and heavy shadows to soft diffuse morning sunlight, a pale open sky, gently lit sage-green grass and natural warm stone. Lift the shadows throughout and let the left half be bright and low in contrast with a hazy receding ridge. Use a restrained natural palette of fresh greens, pale warm ivory and slate. A calm, inviting sense of setting out on a walk. Keep it simple, with just the trail and surrounding valley. Wide landscape crop, no writing, people, buildings, icons, added flowers, overt lens flare, or cartoon rendering.
+
+</details>

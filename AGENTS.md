@@ -18,3 +18,4 @@ React, TypeScript, and Vite project for Phillip Spancken's bilingual interactive
 - Treat draft scenes as editable narrative. Use Phillip’s supplied facts for factual CV entries.
 - Put bilingual interface copy in `src/content/strings.ts`. Preserve the English default and both translations when editing content.
 - Use `npm run build` for the type check and production build. Check the relevant interaction in the browser when changing gameplay or navigation.
+- After verifying a completed project change, commit it, push it to `origin/main`, and check the GitHub Pages deployment.

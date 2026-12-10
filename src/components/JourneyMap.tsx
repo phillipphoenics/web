@@ -49,10 +49,6 @@ export function JourneyMap({ progress }: { progress: Progress }) {
         </div>
       </div>
       <div className="map-frame">
-        <div className="map-topline">
-          <span>{chapters.length} {t('stations')}</span>
-          <a href="#summary">{t('summary')}</a>
-        </div>
         <div className="map-plot">
           <canvas aria-hidden="true" ref={canvas} />
           <ol ref={markers} className="map-nodes" style={{ '--rows': rows } as CSSProperties}>
@@ -85,7 +81,10 @@ export function JourneyMap({ progress }: { progress: Progress }) {
             <li><span className="legend-dot legend-skipped" />{t('skipped')}</li>
             <li><span className="legend-dot" />{t('locked')}</li>
           </ul>
-          <a href="#notebook">{t('fragments')}</a>
+          <div className="map-links">
+            <a href="#photos">{t('album')}</a>
+            <a href="#summary">{t('summary')}</a>
+          </div>
         </div>
       </div>
     </section>

@@ -1,0 +1,38 @@
+:root {
+  /* Main surfaces and text */
+  --background: #f3f5ed;
+  --surface: #fffef9;
+  --ink: #203327;
+  --muted: #435b4c;
+  --dim: #536952;
+  --line: #cbd6c4;
+  --line-strong: #768a72;
+
+  /* Buttons, portraits, and highlighted controls */
+  --accent: #335a3c;
+  --accent-dark: #25482e;
+  --wash: #edf3e6;
+  --highlight: #dce9d2;
+  --chess-dark: #b7caa9;
+  --peach: #f6e1ba;
+  --peach-ink: #674718;
+  --peach-line: #a87437;
+  --warm-wash: #fcf4e3;
+  --warm-outline: #ab8050;
+
+  /* Homepage photograph */
+  --hero-paper: #f5f5ec;
+  --hero-photo: url('/img/valley-daylight.webp');
+  --hero-position: 70% 56%;
+
+  /* Journey map and completion animation */
+  --map-surface: #eaf0e2;
+  --map-wash: #dce8d1;
+  --map-contours: #4a6f42;
+  --map-trail: #446840;
+  --map-trail-locked: #7a8e73;
+  --map-skipped: #f2ecdf;
+  --map-skipped-ink: #65573c;
+  --marker-halo: #b7864f46;
+  --station-halo: #709c5e70;
+}

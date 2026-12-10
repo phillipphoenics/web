@@ -28,7 +28,7 @@ function drawContours(context: CanvasRenderingContext2D, width: number, height: 
   context.lineWidth = 0.8
   for (let band = 0; band < 34; band++) {
     const level = 0.29 + band * 0.047
-    context.strokeStyle = band % 5 === 0 ? 'rgba(170, 190, 133, .18)' : 'rgba(170, 190, 133, .11)'
+    context.strokeStyle = band % 5 === 0 ? 'rgba(62, 117, 156, .24)' : 'rgba(62, 117, 156, .14)'
     context.beginPath()
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
@@ -66,7 +66,7 @@ function drawRoute(context: CanvasRenderingContext2D, points: Point[], reached: 
     const horizontal = Math.abs(to.x - from.x) > Math.abs(to.y - from.y)
     const middle = horizontal ? (from.x + to.x) / 2 : (from.y + to.y) / 2
     const open = index <= reached
-    context.strokeStyle = open ? '#aaca75' : '#697c5b'
+    context.strokeStyle = open ? '#417ca5' : '#7494aa'
     context.lineWidth = open ? 2 : 1.5
     context.lineCap = 'round'
     context.setLineDash(open ? [] : [2, 7])

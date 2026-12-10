@@ -1,48 +1,68 @@
-# The Puzzle of My Life
+# The Journey of My Life
 
-An interactive English-language portfolio for Phillip Spancken. The first release contains the landing page, a map of ten planned stations, three playable puzzles, a fragment notebook, and a traditional CV. Progress and revealed hints are saved in the current browser.
-
-The [journey concept](docs/concept.md) contains the full story, two puzzle designs per station, worked solutions, three-level hint sets, difficulty estimates, and the final cipher. It contains spoilers.
+A bilingual interactive portfolio for Phillip Spancken. Explore ten chapters with three difficulty variants each, or open the CV and download a PDF directly.
 
 ## Run locally
 
-Use Node.js 22.12 or newer within the 22.x release line, or Node.js 24 and newer.
+Use Node.js 22.12 or later within the 22.x release line, or Node.js 24 and newer.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the Local URL printed by Vite. Add `#cv` to that URL for the direct CV link.
+Open the Local URL printed by Vite. Add `#cv`, `#about`, or `#contact` for direct access to those views.
 
-## Customize
+## Project documents
 
-- Edit [the profile](src/content/profile.ts) for the name, introduction, research interests, CV and field notes. Add contact links to `contacts` with a `label` and an `href`. Also update the page metadata in [index.html](index.html) if the name changes.
-- Edit [the chapter catalogue](src/content/chapters.ts) to reorder, add, or remove stations. Keep existing chapter IDs when editing them so returning visitors retain their progress. A station becomes playable when its catalogue entry includes a puzzle definition.
-- Customize [puzzle definitions](src/puzzles/definitions.ts) and check their rules in [the validators](src/puzzles/logic.ts). Add a new typed view to [PuzzlePlay](src/components/PuzzlePlay.tsx) when a chapter needs a different mechanic. The [station screen](src/components/ChapterView.tsx) provides the shared hint, completion, and reveal interactions.
-- Replace [the title image](public/img/mountain-pass.webp) or edit [the theme and layout](src/styles.css) to change the visual identity.
+- [Project vision and architecture](PROJECT_VISION.md)
+- [Design and navigation](DESIGN.md)
+- [Puzzle catalogue, including solutions](PUZZLES.md)
+- [CV and biographical content](CV_CONTENT.md)
+- [Roadmap](ROADMAP.md)
+- [Repository instructions for Codex](AGENTS.md)
 
-## Test and build
+## Customise content
+
+### Change a riddle or translation
+
+Open [src/puzzles/definitions.ts](src/puzzles/definitions.ts). For example, the first entry in `chapterPuzzles('team-player', …)` is the Easy tournament riddle. To use six teams, update both languages in `prompt` and `explanation`, and set `expected: 15`. Existing IDs keep stored results connected to the chapter and difficulty.
+
+Each `b(english, german)` includes the two translations. General buttons, navigation, and feedback use [src/content/strings.ts](src/content/strings.ts). Puzzle text is in the puzzle definitions, chapter titles and introductions are in [src/content/chapters.ts](src/content/chapters.ts), and biographical text is in [src/content/profile.ts](src/content/profile.ts).
+
+### Add a chapter and its riddles
+
+1. Choose a stable ID such as `research-projects`.
+2. Add `'research-projects': chapterPuzzles('research-projects', easy, medium, hard)` to the puzzle catalogue. Supply a definition per difficulty, with `kind`, bilingual title and prompt, two or three progressively stronger hints, explanation, and estimated minutes. A typical numerical entry uses `kind: 'number'` and `expected: 15`. For approximate probabilities use `percent: true` and a tolerance in percentage points.
+3. Add an entry with that ID to the chapter definitions and a matching field note in the profile. Fill in the bilingual introduction and explain how the puzzle relates to the chapter.
+4. To add a photo, copy a web-ready image into [public/img/portraits](public/img/portraits) and set the chapter’s `portrait` entry. Supply both alt texts. Optional `focus` and `zoom` adjust the framing inside the oval.
+5. The order of the definitions in `chapters.ts` controls the map and unlock order. Move entries while keeping their IDs.
+
+### Add an interactive type
+
+Add its data fields to the discriminated union in [src/puzzles/types.ts](src/puzzles/types.ts), put its pure checks in [src/puzzles/logic.ts](src/puzzles/logic.ts), and create a view in [InteractivePuzzles](src/components/InteractivePuzzles.tsx) or a separate component. Register it in [PuzzlePlay](src/components/PuzzlePlay.tsx). Use the shared answer controls or the `onSolved` and `onWrong` callbacks so statistics and unlocks follow the same rules as other puzzles. Supply labels through the locale dictionary and test keyboard and touch input.
+
+### Change the CV and artwork
+
+Edit `profile.ts` and, for new sections, [src/content/cv.ts](src/content/cv.ts). Both the page and PDF use those facts. The artwork and colours are in [public/img](public/img) and [src/styles.css](src/styles.css).
+
+## Progress
+
+The browser stores version 2 progress under `journey-of-my-life:v2`. Language and selected difficulty are preferences. Hint use, wrong submissions, active puzzle time, and completion are stored per puzzle ID. Solving or skipping one variant opens its chapter. A skip stays separate from a solve in the statistics. On completion, try any remaining variant from an open chapter by selecting its difficulty.
+
+Existing version 1 completions and hint counts migrate, and already opened chapters and earned portraits remain available. Migration does not award wins for new riddles. Reset asks for confirmation and clears the game data in this browser.
+
+## Quality checks
 
 ```sh
-npm run check
+npm test
 npm run build
-npm run preview
+npx playwright install chromium --only-shell
+npm run test:browser
 ```
 
-Use a fresh browser profile to check the first-play flow.
-
-1. Open a future station from the map and verify its locked or planned status. Open the CV directly from the header.
-2. Start the first station, submit an incomplete answer, and check that feedback leaves the puzzle playable. Reveal hints one at a time.
-3. Solve the first station, then confirm that the next one opens and the notebook shows its first fragment. The [concept](docs/concept.md) includes the solutions for all three puzzles.
-4. Reveal a later solution and confirm it grants a fragment and opens the next playable chapter. Reload the page and revisit an earlier chapter to verify that achievements and hints persist.
-5. Check the same flow with keyboard navigation and a narrow viewport. Switch on the system's reduced-motion preference to verify the completion animations are suppressed.
+The unit tests cover catalogue integrity, numeric formats, all scale scenarios, all valid queen arrangements, the binary model, Nim and XOR rules, migration, and achievements. The Chromium suite plays all 30 puzzles on the production build and checks language changes, difficulty changes, hints, mobile layout, skips, reset, and CV download.
 
 ## Deploy
 
-Run `npm ci` and `npm run build` on your build machine. Publish the contents of `dist/` to a static host. The generated asset paths are relative and the station links use URL hashes, so it works from a domain root or a project subdirectory. A server-side router is unnecessary.
-
-For GitHub Pages, configure the Pages publishing source to GitHub Actions and use a build workflow that runs the commands above and uploads `dist/` as the Pages artifact. To use your own domain, configure it and the matching DNS records in the hosting provider, then enable HTTPS. With GitHub Pages, follow the applicable instructions for your domain and enable **Enforce HTTPS** after the certificate is ready.
-
-- [Configure a GitHub Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-- [Configure a custom domain and HTTPS for GitHub Pages](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+The existing [GitHub Pages workflow](.github/workflows/deploy.yml) installs packages with Node.js 22, runs `npm run build`, and uploads `dist/`. The relative Vite base and hash routes work under a repo path or the existing custom domain. The `CNAME` and publishing configuration are maintained separately from the source code.

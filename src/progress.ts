@@ -1,83 +1,130 @@
-import { useEffect, useState } from 'react'
-import { chapters } from './content/chapters'
-import type { Chapter } from './content/chapters'
+import { chapters } from './content/chapters.ts'
+import { difficulties } from './content/languages.ts'
+import type { Difficulty, Language } from './content/languages.ts'
+import { allPuzzles } from './puzzles/definitions.ts'
 
-const storagePrefix = 'puzzle-of-my-life:v1:'
-export type Completion = 'solved' | 'revealed'
+export const storageKey = 'journey-of-my-life:v2'
+export const legacyPrefix = 'puzzle-of-my-life:v1:'
 
-export interface ChapterProgress {
+export interface Attempt {
   hints: number
-  completed?: Completion
+  errors: number
+  ms: number
+  started: boolean
+  skipped: boolean
+  solved: boolean
+  solvedWithoutHints: boolean
 }
 
-export type Progress = Record<string, ChapterProgress>
+export interface Progress {
+  version: 2
+  language: Language
+  difficulty: Difficulty | null
+  attempts: Record<string, Attempt>
+  legacy: Record<string, 'solved' | 'revealed'>
+  legacyHints: number
+}
 
-const emptyChapterProgress: ChapterProgress = { hints: 0 }
+export const emptyAttempt: Attempt = {
+  hints: 0, errors: 0, ms: 0, started: false, skipped: false, solved: false, solvedWithoutHints: false,
+}
 
-function readChapter(id: string): ChapterProgress {
+type StorageReader = Pick<Storage, 'getItem'>
+
+export function freshProgress(language: Language = 'en'): Progress {
+  return { version: 2, language, difficulty: null, attempts: {}, legacy: {}, legacyHints: 0 }
+}
+
+function readValue(storage: StorageReader, key: string): unknown {
   try {
-    const value = JSON.parse(localStorage.getItem(storagePrefix + id) ?? 'null')
-    if (!value || typeof value !== 'object') return emptyChapterProgress
-
-    const hints = Number.isInteger(value.hints) ? Math.min(3, Math.max(0, value.hints)) : 0
-    const completed = value.completed === 'solved' || value.completed === 'revealed'
-      ? value.completed as Completion
-      : undefined
-    return { hints, completed }
+    return JSON.parse(storage.getItem(key) ?? 'null')
   } catch {
-    return emptyChapterProgress
+    return null
   }
 }
 
-function readProgress(): Progress {
-  return Object.fromEntries(chapters.map(({ id }) => [id, readChapter(id)]))
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
 
-function mergeProgress(current: ChapterProgress, next: ChapterProgress): ChapterProgress {
-  return {
-    hints: Math.max(current.hints, next.hints),
-    completed: current.completed === 'solved' || next.completed === 'solved'
-      ? 'solved'
-      : current.completed ?? next.completed,
-  }
+function count(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(value))) : 0
 }
 
-export function useProgress() {
-  const [progress, setProgress] = useState(readProgress)
-
-  useEffect(() => {
-    function sync(event: StorageEvent) {
-      if (event.key === null) {
-        setProgress(readProgress())
-        return
+export function readProgress(storage: StorageReader): Progress {
+  const saved = record(readValue(storage, storageKey))
+  const progress = freshProgress(saved.language === 'de' ? 'de' : 'en')
+  if (saved.version === 2) {
+    progress.difficulty = difficulties.find((level) => level === saved.difficulty) ?? null
+    const savedAttempts = record(saved.attempts)
+    for (const puzzle of allPuzzles) {
+      if (!(puzzle.id in savedAttempts)) continue
+      const value = record(savedAttempts[puzzle.id])
+      progress.attempts[puzzle.id] = {
+        hints: Math.min(count(value.hints), puzzle.hints.length),
+        errors: count(value.errors), ms: count(value.ms),
+        started: value.started === true, skipped: value.skipped === true,
+        solved: value.solved === true, solvedWithoutHints: value.solved === true && value.solvedWithoutHints === true,
       }
-      const chapter = chapters.find(({ id }) => storagePrefix + id === event.key)
-      if (chapter) setProgress((current) => ({ ...current, [chapter.id]: readChapter(chapter.id) }))
     }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [])
-
-  function update(id: string, changes: ChapterProgress) {
-    let next = mergeProgress(mergeProgress(progress[id], readChapter(id)), changes)
-    try {
-      localStorage.setItem(storagePrefix + id, JSON.stringify(next))
-    } catch {
-      next = mergeProgress(progress[id], changes)
+    const legacy = record(saved.legacy)
+    for (const chapter of chapters) {
+      const completed = legacy[chapter.id]
+      if (completed === 'solved' || completed === 'revealed') progress.legacy[chapter.id] = completed
     }
-    setProgress((current) => ({ ...current, [id]: mergeProgress(current[id], next) }))
+    progress.legacyHints = count(saved.legacyHints)
+    return progress
   }
 
-  return { progress, update }
+  for (const chapter of chapters) {
+    const value = record(readValue(storage, legacyPrefix + chapter.id))
+    if (value.completed === 'solved' || value.completed === 'revealed') progress.legacy[chapter.id] = value.completed
+    progress.legacyHints += Math.min(3, count(value.hints))
+  }
+  return progress
 }
 
-export type ChapterStatus = 'complete' | 'available' | 'locked' | 'planned'
+export type ProgressUpdate = (progress: Progress) => Progress
+export type AttemptUpdate = (id: string, change: (attempt: Attempt) => Attempt) => void
 
-export const playableChapters = chapters.filter((chapter) => chapter.puzzle)
+export function updateAttempt(progress: Progress, id: string, change: (attempt: Attempt) => Attempt): Progress {
+  const previous = progress.attempts[id] ?? emptyAttempt
+  const next = change(previous)
+  return next === previous ? progress : { ...progress, attempts: { ...progress.attempts, [id]: next } }
+}
 
-export function chapterStatus(chapter: Chapter, progress: Progress): ChapterStatus {
-  if (!chapter.puzzle) return 'planned'
-  if (progress[chapter.id]?.completed) return 'complete'
-  const firstIncomplete = playableChapters.find(({ id }) => !progress[id]?.completed)
-  return firstIncomplete?.id === chapter.id ? 'available' : 'locked'
+export function chapterResult(progress: Progress, id: string) {
+  const results = difficulties.map((level) => progress.attempts[`${id}:${level}`])
+  if (results.some((result) => result?.solved)) return 'solved'
+  if (progress.legacy[id]) return 'legacy'
+  if (results.some((result) => result?.skipped)) return 'skipped'
+  return undefined
+}
+
+export function firstIncomplete(progress: Progress) {
+  return chapters.find((chapter) => !chapterResult(progress, chapter.id))
+}
+
+export type ChapterStatus = 'complete' | 'skipped' | 'available' | 'locked'
+export function chapterStatus(id: string, progress: Progress): ChapterStatus {
+  const result = chapterResult(progress, id)
+  if (result === 'skipped') return 'skipped'
+  if (result) return 'complete'
+  return id === firstIncomplete(progress)?.id ? 'available' : 'locked'
+}
+
+export function journeyStats(progress: Progress) {
+  const attempts = Object.values(progress.attempts)
+  return {
+    solved: attempts.filter((attempt) => attempt.solved).length,
+    skipped: attempts.filter((attempt) => attempt.skipped && !attempt.solved).length,
+    unlocked: chapters.filter((chapter) => chapterResult(progress, chapter.id)).length,
+    hints: progress.legacyHints + attempts.reduce((total, attempt) => total + attempt.hints, 0),
+    errors: attempts.reduce((total, attempt) => total + attempt.errors, 0),
+    ms: attempts.reduce((total, attempt) => total + attempt.ms, 0),
+    levels: difficulties.filter((difficulty) => chapters.some(({ id }) => {
+      const attempt = progress.attempts[`${id}:${difficulty}`]
+      return attempt && (attempt.started || attempt.solved || attempt.skipped)
+    })),
+  }
 }
